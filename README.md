@@ -18,9 +18,7 @@ A hands-on networking and Windows Server lab built from real Cisco hardware, use
 
 ## Current topology
 
-The Day 4 diagram is in the [Day 4 write-up](day4/README.md#main-idea). The diagram below is from Day 3.
-
-![Day 3 topology](diagrams/day3-topology.png)
+![Current topology](diagrams/day4-topology.png)
 
 Network: VLAN 10 `10.0.10.0/24` · VLAN 20 `10.0.20.0/24` · VLAN 30 `10.0.30.0/24` · router ↔ firewall link `10.0.0.0/30` · domain `johndom.csnt`
 
@@ -29,7 +27,7 @@ Network: VLAN 10 `10.0.10.0/24` · VLAN 20 `10.0.20.0/24` · VLAN 30 `10.0.30.0/
 - [x] Phase 1: flat network, router NAT, AD + DNS + DHCP, domain-joined clients
 - [x] Phase 2: VLANs, trunks, inter-VLAN routing on the multilayer switch
 - [x] Phase 3: firewall VM (OPNsense), firewall rules, R1 as the edge router, OSPF
-- [ ] Phase 4: hardening (SSH only, enable secret, port security, DHCP snooping), Group Policy, file shares (a restricted share was started in Day 2)
+- [ ] Phase 4: hardening (SSH only, enable secret, port security, DHCP snooping), Group Policy, file shares
 - [ ] Phase 5: monitoring and logging (syslog, SNMP)
 
 ## Repo layout
