@@ -6,13 +6,11 @@
 
 > Disclaimer  [main README](../README.md)
 
-> **Status:** Phase 2 (VLANs, trunks, inter-VLAN routing)
-
 [Day 1 build log](../docs/day1-build-log.md) covers the flat network this builds on.
 
 ## Main idea
 
-Day 1 was one flat `10.0.10.0/24`, with R1 as the gateway. For Day 2 the multilayer switch (MLS) takes over as the gateway for two VLANs, R1 becomes a routed hop to the internet, and the DC's DHCP service hands out leases to both VLANs through a DHCP relay.
+Day 1 was one flat `10.0.10.0/24`, with R1 as the gateway. For Day 2 the multilayer switch takes over as the gateway for two VLANs, R1 becomes a routed hop to the internet, and the DC's DHCP service hands out leases to both VLANs through a DHCP relay.
 
 ![Day 2 topology](../diagrams/day2-topology.png)
 

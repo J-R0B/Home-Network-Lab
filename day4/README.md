@@ -2,11 +2,9 @@
 
 **Date:** 24 Nov 2026
 
-**Goal:** Add a real firewall to the lab the way an enterprise network would have one. Internet traffic now goes MLS → firewall → edge router → internet. R1 does NAT at the edge, OPNsense does the filtering, and OSPF shares routes between all three so I don't need static routes.
+**Goal:** Add a real firewall to the lab. Internet traffic now goes MLS → firewall → edge router → internet. R1 does NAT at the edge, OPNsense does the filtering, and OSPF shares routes between all three so I don't need static routes.
 
 > Disclaimer: see the [main README](../README.md).
-
-> **Status:** Phase 3 (firewall) complete.
 
 [Day 3 write-up](../day3/README.md) covers the security VLAN and ACLs this builds on.
 
@@ -16,7 +14,7 @@ Before today, R1 sat between the MLS and my home Deco router and did NAT for the
 
 ![Day 4 topology](../diagrams/day4-topology.png)
 
-> The port labels in this diagram are Packet Tracer's interfaces, so they don't match the real hardware ports. The real links are in the port map below. Packet Tracer can't show a VM sharing a NIC, so the orange note explains it: the MLS port goes to the main PC's onboard NIC, and VirtualBox bridges it to both the DC and the OPNsense LAN. Packet Tracer file: [`day4-topology.pkt`](../diagrams/day4-topology.pkt).
+> The port labels in this diagram are Packet Tracer's interfaces, so they don't match the real hardware ports. The real links are in the port map below.  Packet Tracer file: [`day4-topology.pkt`](../diagrams/day4-topology.pkt).
 
 The path from a client to the internet, from my T480 in VLAN 20:
 
@@ -26,7 +24,7 @@ Hop 1 is the MLS (`10.0.20.1`), hop 2 is the firewall (`10.0.10.2`), hop 3 is R1
 
 ## Thoughts
 
-Day 4 was the hardest day so far. I wanted the lab to look more like a real business network, so I added a firewall and kept R1 as the edge router. Most of my time went into getting OPNsense set up and working. When everything finally worked, I expected to feel relieved, but I mostly felt empty. I want to be honest that I used AI a lot for this build. Without it, this would have taken me months. I give credit where it's due. I feel like I understand the overall design and how the pieces fit together, and AI helped me with the exact commands and settings. 
+Day 4 was the hardest day so far. I wanted the lab to look more like a real business network, so I added a firewall and kept R1 as the edge router. Most of my time went into getting OPNsense set up and working. This was my first time using OPNsense, so I had AI guide me through both the console menu and the web GUI. Both had a big learning curve, and the setup took a lot longer than I expected.
 
 ## Addressing
 

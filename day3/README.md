@@ -6,7 +6,6 @@
 
 > Disclaimer: see the [main README](../README.md).
 
-> **Status:** Phase 3 (ACLs) and part of Phase 4 (hardening). 
 
 [Day 2 write-up](../day2/README.md) covers the VLANs and DHCP relay this builds on.
 
