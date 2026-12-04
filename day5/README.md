@@ -1,8 +1,8 @@
-# Day 5: IP Phones with CME and a Voice VLAN, and a Wireless Controller Attempt
+# Day 5: IP Phones with CME and a Voice VLAN
 
 **Date:** 3 Dec 2026
 
-**Goal:** Add the two Cisco 7945 IP phones to the network. Phones on the access switches with a voice VLAN, the PC plugged in behind each phone, and R1 running Cisco Unified Communications Manager Express (CME) as the call server. I also started turning the MLS into a wireless controller for my Aironet 2702i AP, but put that on hold (details below).
+**Goal:** Add the two Cisco 7945 IP phones to the network. Phones on the access switches with a voice VLAN, the PC plugged in behind each phone, and R1 running Cisco Unified Communications Manager Express (CME) as the call server.
 
 > Disclaimer: see the [main README](../README.md).
 
@@ -24,18 +24,16 @@ The whole lab as of Day 5, minus the main PC (it sits to the right and runs the 
 
 ## Thoughts
 
-Day 5 started as the wireless day and ended up as the voice day. The AP joined the MLS, but its built-in certificate had expired, and after I worked around that it kept getting stuck downloading software. I need a proper RJ-45 console cable to see what the AP is doing, so I paused wireless and moved on to the phones. The phones took a lot of troubleshooting too: TFTP through the firewall, and then R1 not listening for the phones at all. 
+Day 5 was the voice day. I've configured IP phones in class a couple of times, so I had an idea of how it works. I'm starting to notice a pattern when adding something new to the network: create the VLAN, advertise it in OSPF, make a new DHCP scope, and add firewall rules. It's not as easy as it sounds, though. A lot went wrong, and it's hard to narrow down a problem when the technology is still fairly new to me. Most of my problems came from the phones being stuck in a loop between "Configuring IP" and "Registering." Looking back, I should have used the OSI model to troubleshoot, starting from the bottom and working up: Do the phones have power? Do they have an IP address? Is the MLS trunking the VLANs properly? Is CME on the router listening on the port I set? I definitely need to practice critical thinking when troubleshooting instead of relying on AI most of the time. 
 
 ## Addressing
 
 | Network | Subnet | Gateway | Who is on it |
 |---|---|---|---|
 | VLAN 40 (voice) | `10.0.40.0/24` | `10.0.40.1` (MLS SVI) | IP phones, DHCP pool `.10–.50` |
-| VLAN 50 (AP management) | `10.0.50.0/24` | `10.0.50.1` (MLS SVI, wireless management interface) | AP (`10.0.50.10`) |
-| VLAN 60 (Wi-Fi clients) | `10.0.60.0/24` | `10.0.60.1` (MLS SVI) | Not in use yet |
 | CME | — | — | R1 Gi0/0/1 `10.0.0.1`, SCCP port 2000 |
 
-All three new VLANs are advertised in OSPF from the MLS, so R1 knows how to reach the phones.
+VLAN 40 is advertised in OSPF from the MLS, so R1 knows how to reach the phones.
 
 | Phone | Switch | MAC | Extension |
 |---|---|---|---|
@@ -50,15 +48,12 @@ All three new VLANs are advertised in OSPF from the MLS, so R1 knows how to reac
 | OptiPlex | Phone 1001 PC port | OptiPlex NIC | VLAN 10 through the phone |
 | Phone 1002 | S2 `Fa0/3` | Phone SW port | Access VLAN 20, voice VLAN 40, PoE |
 | T480 | Phone 1002 PC port | T480 NIC | VLAN 20 through the phone |
-| AP | MLS `Gi1/0/9` | AP Ethernet port | Access VLAN 50, PoE+ (shut down while wireless is paused) |
 
 ## Design decisions
 
 - **Phones on the access switches, not the MLS.** In a company, end devices plug into access switches, and the core switch only routes. S1 and S2 both have PoE, so they can power the phones.
-- **Voice VLAN instead of a separate access port.** One cable to each desk carries both the phone and the PC.
-- **CME on R1.** The ISR4331 already had the `uck9` license. CME stays on R1 even though R1 is now the edge router, so phone traffic crosses the firewall.
-- **Phones set up by MAC address.** I started with `auto assign`, which hands out extensions as phones register. I switched to setting each phone's MAC by hand, so each extension stays tied to one phone, the way a company would do it.
-- **MLS as the wireless controller.** The 3650 can act as a controller (Converged Access) with an `apcount` evaluation license, so I didn't need to buy a separate WLC.
+- **Voice VLAN instead of a separate access port.** One cable carries both the phone and the PC.
+- **CME on R1.** The ISR4331 had the `uck9` license. CME stays on R1, phone traffic crosses the firewall.
 
 ## Steps
 
@@ -88,8 +83,6 @@ interface GigabitEthernet1/0/1        (S2: FastEthernet0/1)
 interface GigabitEthernet1/0/3        (S2: FastEthernet0/3)
  switchport voice vlan 40
 ```
-
-`add` matters. Without it, `switchport trunk allowed vlan 40` replaces the list and VLANs 10 and 20 stop crossing the trunk.
 
 ### 2. DHCP scope and option 150 on the DC
 
@@ -140,9 +133,9 @@ ephone 2
 clock calendar-valid
 ```
 
-- `ip tftp source-interface` was pointing at the management port, which is shut. The phones download their files from `10.0.0.1`, so I changed it to Gi0/0/1.
-- `button 1:1` puts `ephone-dn 1` (1001) on the phone's first line button. The S1 phone gets 1001 and the S2 phone gets 1002.
-- `protocol mode ipv4` stops the phones from waiting on IPv6 (DHCPv6 timeouts) while they start up.
+- `ip tftp source-interface` The phones download their files from `10.0.0.1`, so I changed it to Gi0/0/1.
+- `S1 phone gets 1001 and the S2 phone gets 1002.
+- `protocol mode ipv4` stops the phones from waiting on IPv6 while they start up.
 - `time-zone 3` is Hawaiian time on the phones.
 - `clock calendar-valid` was needed because `create cnf-files` complained that the clock wasn't set.
 
@@ -160,54 +153,6 @@ After the fixes, both phones registered as 1001 and 1002, and I called 1002 from
 
 ![show ephone registered](../images/day5/day5-r1-ephone-registered.png)
 
-### 6. Wireless (on hold)
-
-**Controller mode on the MLS.** The MLS only had the `ipservices` license, so I turned on the 90-day `apcount` evaluation (25 APs, ends around 3 March 2027) and switched the MLS to controller mode:
-
-```
-license right-to-use activate apcount evaluation acceptEULA
-wireless mobility controller          (needs a reload)
-vlan 50
- name AP-MGMT
-vlan 60
- name WIFI-CLIENTS
-interface Vlan50
- ip address 10.0.50.1 255.255.255.0
- ip helper-address 10.0.10.10
-interface Vlan60
- ip address 10.0.60.1 255.255.255.0
- ip helper-address 10.0.10.10
-wireless management interface Vlan50
-ap country US
-interface GigabitEthernet1/0/9
- switchport access vlan 50
- switchport mode access
- spanning-tree portfast
-```
-
-![License before](../images/day5/day5-mls-license-before.png)
-![apcount evaluation](../images/day5/day5-mls-apcount-eval.png)
-![Mobility controller](../images/day5/day5-mls-mobility-controller-cmd.png)
-
-**AP power and join.** The AP powered up on PoE+ and got `10.0.50.10` from the DC.
-
-![AP on PoE](../images/day5/day5-mls-ap-poe.png)
-
-The wireless management interface didn't take the first time (VLAN 0, `169.254.1.1`). I entered it again after VLAN 50 was up:
-
-![Mobility summary, broken](../images/day5/day5-mls-mobility-summary-broken.png)
-![Mobility summary, fixed](../images/day5/day5-mls-mobility-summary-fixed.png)
-
-**Expired certificate.** The join failed with certificate errors. The AP's factory certificate expired on 26 Feb 2026 (the serial `FCW2009...` means it was built in early 2016, and these certificates last 10 years). My MLS has no option to ignore expired AP certificates, so I set the MLS clock back to 1 Jan 2026. After that, the AP joined.
-
-![Expired certificate](../images/day5/day5-mls-ap-cert-expired.png)
-![AP joined, downloading](../images/day5/day5-mls-ap-downloading.png)
-
-**Stuck downloading.** The AP stayed on "Downloading" for over an hour and kept losing its heartbeat to the MLS. `show ap name ... config general` showed it runs **AireOS 8.3.143.0**, so it came from a standalone AireOS WLC. It has to switch to the MLS's Converged Access 3.7.5E software, and that download keeps failing partway.
-
-![AP logs](../images/day5/day5-mls-ap-logs.png)
-
-I paused wireless here: shut down `Gi1/0/9` and set the MLS clock back to the real time. The controller config, VLANs 50/60 and the evaluation license are still saved.
 
 ## What I built and verified
 
@@ -216,11 +161,10 @@ I paused wireless here: shut down `Gi1/0/9` and set the MLS clock back to the re
 - DHCP scope with option 150 on the DC
 - OPNsense rules for TFTP, SCCP and HTTP config downloads, including the TFTP return traffic
 - CME on R1 with two extensions and both phones set up by MAC address. Both phones registered and could call each other.
-- MLS running as a wireless controller with an `apcount` evaluation, VLANs 50 and 60, and the AP joined (after the clock workaround) but not registered yet
 
 ## Problems and lessons
 
-- **TFTP replies were blocked by the firewall.** The phone asks R1 on UDP 69, but R1 answers from a random port. OPNsense didn't match that reply to the request, so it blocked it on WAN. On R1, `debug tftp events` showed the phone asking for the same file every 4 seconds, and Live View showed the blocks. The fix was a WAN rule for UDP from `10.0.0.1` to VLAN 40 and opening the LAN TFTP rule to any port.
+- **TFTP replies were blocked by the firewall.** The phone asks R1 on UDP 69, but R1 answers from a random port. OPNsense blocked R1 reply. On R1, `debug tftp events` showed the phone asking for the same file every 4 seconds, and Live View showed the blocks. The fix was a WAN rule for UDP from `10.0.0.1` to VLAN 40 and opening the LAN TFTP rule to any port.
 
   ![TFTP replies blocked](../images/day5/day5-opnsense-tftp-blocked.png)
 
@@ -232,16 +176,10 @@ I paused wireless here: shut down `Gi1/0/9` and set the MLS clock back to the re
 
   ![Port 2000 refused](../images/day5/day5-r1-port2000-refused.png)
 
-- **Unsaved changes were lost after a full power-off.** When I turned everything back on, the phones got stuck on "Configuring IP". The MLS had lost `interface Vlan40`, VLAN 40 on both trunks and the OSPF network for VLAN 40, because I never ran `write memory` on it. R1 also had the Day 4 static routes back for the same reason. Re-adding the config and saving on every device fixed it. Now I run `write memory` on R1, the MLS, S1 and S2 before powering off.
-- **CME's port 2000 listener didn't come back after a power-up.** After the restart I had to do `shutdown` / `no shutdown` under `telephony-service` again. My guess is that CME starts before `Gi0/0/1` is up (that link depends on the OPNsense VM, which boots later).
-- **Auto assign didn't survive the reboot.** `ephone 2` came back with no MAC address, so `reset` failed with "mac address not configured". I set both MACs by hand and saved. Use `reset all` under `telephony-service` to restart every phone.
-- **The DHCP console doesn't refresh on its own.** A phone had `10.0.40.10` while the lease list looked empty. Pressing F5 showed it.
+- **Unsaved changes were lost after a full power-off.** When I turned everything back on, the phones got stuck on "Configuring IP". The MLS had lost `interface Vlan40`, VLAN 40 on both trunks and the OSPF network for VLAN 40, because I never ran `write memory` on it. R1 also had the Day 4 static routes back for the same reason. Re-adding the config and saving on every device fixed it.
+- **Auto assign didn't survive the reboot.** `ephone 2` came back with no MAC address, so `reset` failed with "mac address not configured". I set both MACs and saved. Use `reset all` under `telephony-service` to restart every phone.
 - **Startup order matters.** If the phones boot before the DC VM, they get no address. Order: main PC with the DC and OPNsense VMs → R1 → switches and phones.
 - **Used phones remember their old system.** Before registering, the phones still showed an old extension (4014) and a 2014 date, and one phone was trying to register to `10.1.1.1`. Once they got the new config from CME, that went away without a factory reset.
-- **`show ephone registered` only works on R1.** It's a CME command, not a switch command.
-- **The AP certificate expired.** APs from around 2016 have factory certificates that expired in 2026. Setting the controller's clock back works, but it's a lab workaround only.
-- **AireOS vs Converged Access.** The AP was running AireOS 8.3. Moving it to the MLS's older Converged Access software means a downgrade, and that keeps failing. An AireOS WLC (like a 2504 or 3504) would let it join without changing software.
-- **My "console cable" was the wrong one.** The blue cable is USB to USB-mini, which works on the MLS's USB console port but not the AP's RJ-45 console port. I need a USB to RJ-45 console cable to troubleshoot the AP.
 - **The DC VM was shutting itself off when idle.** If it's off when a device reboots, that device gets no DHCP lease. I need to keep it running.
 
 

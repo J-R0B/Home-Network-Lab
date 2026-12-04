@@ -14,17 +14,16 @@ I don't have a set plan. I build whatever interests me next and keep expanding f
 | Device | Model | Role in the Lab |
 |---|---|---|
 | R1 | Cisco ISR 4331 | Edge router, OSPF, CME call server for the IP phones |
-| MLS | Cisco Catalyst 3650-24PS | Core switch, inter-VLAN routing, wireless controller (evaluation license) |
+| MLS | Cisco Catalyst 3650-24PS | Core switch, inter-VLAN routing |
 | S1 | Cisco Catalyst 2960-X (48-port) | Access switch (VLAN 10, voice VLAN 40, PoE) |
 | S2 | Cisco Catalyst 2960-C | Access switch (VLAN 20, voice VLAN 40, PoE) |
 
-### Voice and Wireless
+### Voice
 
 | Device | Model | Role in the Lab |
 |---|---|---|
 | IP Phone 1 | Cisco 7945G | Extension 1001, on S1 |
 | IP Phone 2 | Cisco 7945G | Extension 1002, on S2 |
-| AP | Cisco Aironet 2702i (AIR-CAP2702I-A-K9) | Wireless access point (on hold, joins the MLS but won't finish its software download) |
 
 ### Computers
 
@@ -58,19 +57,18 @@ I don't have a set plan. I build whatever interests me next and keep expanding f
 | Day 2 (3 Nov 2026) | VLANs, trunks, inter-VLAN routing on the multilayer switch, DHCP relay, restricted file share | [Day 2](day2/README.md) |
 | Day 3 (10 Nov 2026) | Security VLAN 30 for a Swann NVR and camera, DHCP from the DC, ACLs in both directions, SSH-only management and unused ports shut down | [Day 3](day3/README.md) |
 | Day 4 (24 Nov 2026) | OPNsense firewall VM between the MLS and R1, R1 as the edge router with NAT, firewall rules (VLAN 30 blocked from the internet), DNS through the firewall, OSPF area 0 replacing static routes | [Day 4](day4/README.md) |
-| Day 5 (3 Dec 2026) | IP phones with CME on R1, voice VLAN 40 on the access switches with PCs behind the phones, DHCP option 150, OPNsense rules for TFTP and SCCP. Started the MLS as a wireless controller (on hold). | [Day 5](day5/README.md) |
+| Day 5 (3 Dec 2026) | IP phones with CME on R1, voice VLAN 40 on the access switches with PCs behind the phones, DHCP option 150, OPNsense rules for TFTP and SCCP. | [Day 5](day5/README.md) |
 
 ## Current topology
 
 ![Current topology](diagrams/day5-topology.png)
 
-Network: VLAN 10 `10.0.10.0/24` · VLAN 20 `10.0.20.0/24` · VLAN 30 `10.0.30.0/24` · VLAN 40 (voice) `10.0.40.0/24` · VLAN 50 (AP management) `10.0.50.0/24` · VLAN 60 (Wi-Fi) `10.0.60.0/24` · router ↔ firewall link `10.0.0.0/30` · domain `johndom.csnt`
+Network: VLAN 10 `10.0.10.0/24` · VLAN 20 `10.0.20.0/24` · VLAN 30 `10.0.30.0/24` · VLAN 40 (voice) `10.0.40.0/24` · router ↔ firewall link `10.0.0.0/30` · domain `johndom.csnt`
 
 ## Ideas for What's Next
 
 Things I'm thinking about adding. This list changes as I go:
 
-- [ ] Finish wireless: get the AP registered and add a WPA2 SSID on VLAN 60
 - [ ] Move CME to a loopback on R1 so it always starts after a reboot
 - [ ] Hardening (SSH only, enable secret, port security, DHCP snooping)
 - [ ] Group Policy and file shares
@@ -83,7 +81,7 @@ day1/       Day 1 write-up (flat network)
 day2/       Day 2 write-up (VLANs, inter-VLAN routing, restricted share)
 day3/       Day 3 write-up (security VLAN, ACLs, switch hardening)
 day4/       Day 4 write-up (OPNsense firewall, edge router, OSPF)
-day5/       Day 5 write-up (IP phones, CME, voice VLAN, wireless controller attempt)
+day5/       Day 5 write-up (IP phones, CME, voice VLAN)
 configs/    device configs, one set per day
 diagrams/   topology diagrams (image + Packet Tracer file), one per day
 docs/       build logs
