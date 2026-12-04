@@ -10,11 +10,11 @@
 
 ## Main idea
 
-Each phone plugs into an access switch port, and the PC plugs into the phone's PC port. That one switch port carries two VLANs: the PC's data VLAN and voice VLAN 40. The switch tells the phone to use VLAN 40 through CDP. Phones get their address from the DC, and DHCP option 150 tells them where the call server is. The call server is CME on R1 at `10.0.0.1`, so phone traffic goes MLS → OPNsense → R1, and I needed firewall rules for it.
+Each phone plugs into an access switch port, and the PC plugs into the phone's PC port. That one switch port carries two VLANs: the PC's data VLAN and voice VLAN 40. Phones get their address from the DC, and DHCP option 150 tells them where the call server is. The call server is CME on R1, so phone traffic goes MLS → OPNsense → R1.
 
 ![Day 5 topology](../diagrams/day5-topology.png)
 
-> The port labels in this diagram are Packet Tracer's interfaces, so they don't match the real hardware ports. The real links are in the port map below. Packet Tracer file: [`day5-topology.pkt`](../diagrams/day5-topology.pkt).
+> Packet Tracer file: [`day5-topology.pkt`](../diagrams/day5-topology.pkt).
 
 ![The whole lab](../images/day5/day5-lab-overview.jpg)
 
@@ -24,7 +24,9 @@ The whole lab as of Day 5, minus the main PC (it sits to the right and runs the 
 
 ## Thoughts
 
-Day 5 was the voice day. I've configured IP phones in class a couple of times, so I had an idea of how it works. I'm starting to notice a pattern when adding something new to the network: create the VLAN, advertise it in OSPF, make a new DHCP scope, and add firewall rules. It's not as easy as it sounds, though. A lot went wrong, and it's hard to narrow down a problem when the technology is still fairly new to me. Most of my problems came from the phones being stuck in a loop between "Configuring IP" and "Registering." Looking back, I should have used the OSI model to troubleshoot, starting from the bottom and working up: Do the phones have power? Do they have an IP address? Is the MLS trunking the VLANs properly? Is CME on the router listening on the port I set? I definitely need to practice critical thinking when troubleshooting instead of relying on AI most of the time. 
+Day 5 was the voice day. I've configured IP phones in class a couple of times, so I had an idea of how it works. From my understanding my router is acting as a phone service via CME which provides all phone data. Now to get the phone config files to the phones we use TFTP so the phones can download this data. Then make sure dhcp sends option 150 to tell the phone where the TFTP server is. So in order its Phone boots - DHCP gets ip and option 150 - Download configs via TFTP - Phone registers and gets extensions via SCCP - RTP voice when call connects.
+
+I'm starting to notice a pattern when adding something new to the network: create the VLAN, advertise it in OSPF, make a new DHCP scope, and add firewall rules. It's not as easy as it sounds, though. A lot went wrong, and it's hard to narrow down a problem when the technology is still fairly new to me. Most of my problems came from the phones being stuck in a loop between "Configuring IP" and "Registering." Looking back, I should have used the OSI model to troubleshoot, starting from the bottom and working up: Do the phones have power? Do they have an IP address? Is the MLS trunking the VLANs properly? Is CME on the router listening on the port I set? I definitely need to practice critical thinking when troubleshooting instead of relying on AI most of the time. 
 
 ## Addressing
 
@@ -51,9 +53,9 @@ VLAN 40 is advertised in OSPF from the MLS, so R1 knows how to reach the phones.
 
 ## Design decisions
 
-- **Phones on the access switches, not the MLS.** In a company, end devices plug into access switches, and the core switch only routes. S1 and S2 both have PoE, so they can power the phones.
+- **Phones on the access switches, not the MLS.** End devices plug into access switches, and the core switch only routes. S1 and S2 both have PoE, so they can power the phones.
 - **Voice VLAN instead of a separate access port.** One cable carries both the phone and the PC.
-- **CME on R1.** The ISR4331 had the `uck9` license. CME stays on R1, phone traffic crosses the firewall.
+- **CME on R1.** The ISR4331 had the `uck9` license. CME on R1, phone traffic crosses the firewall.
 
 ## Steps
 
@@ -133,7 +135,7 @@ ephone 2
 clock calendar-valid
 ```
 
-- `ip tftp source-interface` The phones download their files from `10.0.0.1`, so I changed it to Gi0/0/1.
+- `ip tftp source-interface` The phones download their files from `10.0.0.1`.
 - `S1 phone gets 1001 and the S2 phone gets 1002.
 - `protocol mode ipv4` stops the phones from waiting on IPv6 while they start up.
 - `time-zone 3` is Hawaiian time on the phones.
